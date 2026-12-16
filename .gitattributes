@@ -1,0 +1,8 @@
+# VBA import needs Windows line endings
+*.bas text eol=crlf
+*.cls text eol=crlf
+*.frm text eol=crlf
+
+# Binary SOLIDWORKS files
+*.swp binary
+*.frx binary

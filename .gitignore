@@ -1,0 +1,8 @@
+# SOLIDWORKS and Office temporary files
+~$*
+*.bak
+*.tmp
+
+# Windows
+Thumbs.db
+desktop.ini

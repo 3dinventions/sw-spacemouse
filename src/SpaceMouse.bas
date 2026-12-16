@@ -1,3 +1,4 @@
+Attribute VB_Name = "SpaceMouse"
 ' SW spacemouse emulator - by Steven Bunting
 '
 ' create new macro
@@ -8,7 +9,7 @@
 '   add Shift/Ctrl/Alt = 1 finger pans / zooms / rolls instead
 '   release the key to stop
 '
-' ECS cancel
+' Esc = cancel
 '
 
 Option Explicit
