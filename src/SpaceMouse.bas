@@ -7,6 +7,7 @@ Attribute VB_Name = "SpaceMouse"
 '   2 fingers slide = pan
 '   2 fingers, pinch = zoom
 '   add Shift/Ctrl/Alt = 1 finger pans / zooms / rolls instead
+'   stop the finger = the turn stops (see SPRING_MS)
 '   release the key to stop
 '
 ' Esc = cancel
@@ -26,6 +27,8 @@ Const ZOOM_SPEED As Double = 1.5
 Const SLIDE_PAN As Double = 0.012
 Const PINCH_ZOOM As Double = 0.15
 Const PUSH_ZOOMS_IN As Boolean = True
+Const SPRING_MS As Double = 60 ' pointer still this long = centre returns to pointer (time constant also). 0 = off
+Const STILL_PX As Double = 2   ' pointer motion less than this = still
 
 Const VK_LBUTTON As Long = 1, VK_RBUTTON As Long = 2, VK_ESCAPE As Long = &H1B
 Const VK_SHIFT As Long = &H10, VK_CONTROL As Long = &H11, VK_MENU As Long = &H12
@@ -57,11 +60,11 @@ Dim slideX As Double, slideY As Double, pinch As Double
 
 Sub main()
     Dim swApp As Object, doc As Object, view As Object
-    Dim centre As POINTAPI, p As POINTAPI
+    Dim cx As Double, cy As Double, p As POINTAPI, still As POINTAPI
     Dim heldStart As Boolean, isDrawing As Boolean
     Dim mode As String, lastMode As String
-    Dim now As Long, last As Long, lastSlide As Long
-    Dim dt As Double, dx As Double, dy As Double, d As Double, v As Double
+    Dim now As Long, last As Long, lastSlide As Long, lastMove As Long
+    Dim dt As Double, dx As Double, dy As Double, d As Double, v As Double, k As Double
 
     On Error GoTo finish
     Set swApp = Application.SldWorks
@@ -70,8 +73,10 @@ Sub main()
     isDrawing = (doc.GetType = 3)
     heldStart = IsDown(HOLD_KEY)
     If Not heldStart Then WaitForMouseUp
-    GetCursorPos centre
+    GetCursorPos still
+    cx = still.x: cy = still.y
     last = timeGetTime
+    lastMove = last
     lastSlide = last - 1000
 
     Do While KeepGoing(heldStart)
@@ -91,14 +96,24 @@ Sub main()
 
         GetCursorPos p
         If pinch <> 0 Or slideX <> 0 Or slideY <> 0 Then lastSlide = now
-        If mode <> lastMode Or now - lastSlide < 150 Then centre = p
+        If mode <> lastMode Or now - lastSlide < 150 Then cx = p.x: cy = p.y
         lastMode = mode
+
+        ' spring: when the pointer stops, pull the centre to the pointer so the motion stops
+        If Abs(p.x - still.x) + Abs(p.y - still.y) >= STILL_PX Then
+            still = p
+            lastMove = now
+        ElseIf SPRING_MS > 0 And now - lastMove > SPRING_MS Then
+            k = 1 - Exp(-dt * 1000 / SPRING_MS)
+            cx = cx + (p.x - cx) * k
+            cy = cy + (p.y - cy) * k
+        End If
 
         If pinch <> 0 Then view.ZoomByFactor Exp(pinch * PINCH_ZOOM)
         If slideX <> 0 Or slideY <> 0 Then view.TranslateBy slideX * SLIDE_PAN, slideY * SLIDE_PAN
 
-        dx = p.x - centre.x
-        dy = p.y - centre.y
+        dx = p.x - cx
+        dy = p.y - cy
         d = (dx * dx + dy * dy) ^ 0.5
         If d > DEAD_PX Then
             v = (d - DEAD_PX) / (FULL_PX - DEAD_PX)

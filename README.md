@@ -18,12 +18,19 @@ SOLIDWORKS API and the Windows API.
 | Alt + move pointer                 | Roll                            |
 | 2-finger slide (or mouse wheel)    | Pan                             |
 | 2-finger pinch (or Ctrl + wheel)   | Zoom                            |
+| Stop the finger                    | The motion stops smoothly       |
 | Release the key                    | Stop                            |
 | Esc                                | Cancel                          |
 
 The speed is proportional to the distance from the start point (joystick
 behaviour). Near the start point there is a small dead zone, so the model does
 not drift.
+
+A trackpad has no spring to return the pointer to the start point. Thus, when
+the pointer stops for `SPRING_MS` milliseconds, the start point moves to the
+pointer and the motion stops smoothly. To keep the model turning, keep the
+finger moving. Set `SPRING_MS` to `0` for a true joystick, where the model
+continues to turn while the finger rests away from the start point.
 
 When you change modifier keys (Shift, Ctrl, Alt), the start point moves to the
 current pointer position. This prevents a sudden jump.
@@ -76,6 +83,8 @@ All settings are constants at the top of `src/SpaceMouse.bas`.
 | `SLIDE_PAN`       | `0.012` | Pan for each wheel step (2-finger slide).                         |
 | `PINCH_ZOOM`      | `0.15`  | Zoom for each wheel step (pinch).                                 |
 | `PUSH_ZOOMS_IN`   | `True`  | `True`: move pointer up to zoom in. `False`: move down to zoom in. |
+| `SPRING_MS`       | `60`    | Time in ms after the pointer stops before the motion stops. Also the time constant of the stop. `0` = off. |
+| `STILL_PX`        | `2`     | Pointer motion less than this (pixels) is "stopped".              |
 
 Virtual-key codes for letters are `&H41` (A) to `&H5A` (Z). For other keys, see
 the Microsoft list of
@@ -89,6 +98,8 @@ the Microsoft list of
 | The model does not move.                  | No document is open, or the pointer is inside the dead zone.             |
 | The model moves too fast or too slow.     | Change the `*_SPEED` constants or `FULL_PX`.                             |
 | The model drifts when the key is held.    | Increase `DEAD_PX`.                                                       |
+| The model continues to turn after the finger stops. | `SPRING_MS` is `0`. Set it to `60`.                             |
+| The motion stops too quickly.             | Increase `SPRING_MS`.                                                     |
 | Pinch zooms in the wrong direction.       | Change the sign of `PINCH_ZOOM`.                                          |
 | The macro stops when you change windows.  | This is correct. The macro stops when SOLIDWORKS is not the front window. |
 

@@ -28,9 +28,21 @@ Each pass of the loop does these steps:
 4. If the mode changed, or there was wheel input in the last 150 ms, move the
    centre point to the pointer. This prevents a jump after a modifier change or
    a 2-finger gesture.
-5. Apply wheel input: pinch to `ZoomByFactor`, slide to `TranslateBy`.
-6. Calculate the distance `d` from the centre point to the pointer.
-7. If `d` is more than `DEAD_PX`, calculate the speed:
+5. Spring: if the pointer moved `STILL_PX` or more since the last check, record
+   the time. If the pointer did not move for more than `SPRING_MS`, move the
+   centre point toward the pointer:
+
+   ```
+   k = 1 - Exp(-dt * 1000 / SPRING_MS)
+   centre = centre + (pointer - centre) * k
+   ```
+
+   The distance falls, so the speed falls smoothly to zero at the dead zone.
+   The centre point is kept as `Double` values (`cx`, `cy`), so small steps
+   are not lost.
+6. Apply wheel input: pinch to `ZoomByFactor`, slide to `TranslateBy`.
+7. Calculate the distance `d` from the centre point to the pointer.
+8. If `d` is more than `DEAD_PX`, calculate the speed:
 
    ```
    v = clamp((d - DEAD_PX) / (FULL_PX - DEAD_PX), 0, 1) ^ EXPO * dt / d
@@ -40,7 +52,7 @@ Each pass of the loop does these steps:
    `ZoomByFactor` or `RollBy`. The factor `dt` makes the speed independent of
    the loop rate. The division by `d` makes `dx * v` and `dy * v` a direction
    vector with the correct length.
-8. Sleep 1 ms when the view moves, or 8 ms when it does not.
+9. Sleep 1 ms when the view moves, or 8 ms when it does not.
 
 The loop stops when one of these is true:
 
